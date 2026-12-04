@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: qs-portable-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   portable:
     runs-on: ubuntu-26.04
