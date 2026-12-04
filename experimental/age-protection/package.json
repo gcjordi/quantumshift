@@ -1,0 +1,9 @@
+{
+  "name": "quantumshift-age-protection-evaluation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "age-encryption": "0.3.1"
+  }
+}
