@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: qs-key-protection-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   age-interop:
     runs-on: ubuntu-26.04
@@ -43,3 +46,8 @@ jobs:
           echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
           npm ci --ignore-scripts --no-audit --no-fund
           node --test file-signature.test.mjs
+      - name: Hybrid file encryption against reference Go implementation
+        working-directory: experimental/age-protection
+        run: node --test file-encryption.test.mjs
+        env:
+          GOFLAGS: -mod=readonly
