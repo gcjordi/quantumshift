@@ -1,0 +1,11 @@
+import {build} from 'esbuild';
+import {createHash} from 'node:crypto';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+const bundle=await build({entryPoints:['toolkit-entry.mjs'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false,legalComments:'inline'});
+const code=bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const hash=x=>createHash('sha256').update(x).digest('base64');
+const style=await readFile('../src/style.css','utf8')+'\n[hidden]{display:none!important}input[type=password],input[readonly]{width:100%;padding:10px;background:#0b1424;color:inherit;border:1px solid #526982;border-radius:7px}';
+const extra=await readFile('toolkit-template.html','utf8');
+let html=await readFile('../src/template.html','utf8');
+html=html.replace('<footer>',extra+'<footer>').replace('QuantumShift 0.1.0-alpha','QuantumShift 0.2.0-private-alpha').replace('type="module"','').replace('__CSP__',"default-src 'none'; script-src 'sha256-"+hash(code)+"'; style-src 'sha256-"+hash(style)+"'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'").replace('__STYLE__',()=>style).replace('__SCRIPT__',()=>code);
+await mkdir('dist',{recursive:true});await writeFile('dist/toolkit.html',html);
