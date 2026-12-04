@@ -17,16 +17,11 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Resolve lockfile for review, or enforce committed lockfile
+      - name: Verify committed lockfile and generate SBOM
         working-directory: experimental
         run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            echo QS_LOCK_BEGIN
-            base64 -w 0 package-lock.json
-            echo
-            echo QS_LOCK_END
-          fi
+          test -f package-lock.json
+          echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls --all
           npm sbom --sbom-format cyclonedx > sbom.cdx.json
