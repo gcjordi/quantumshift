@@ -1,5 +1,5 @@
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 import threading,os,tempfile,subprocess,re
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     for alg in ('ML-KEM-768','ML-DSA-65'):
         page.locator('#algorithm').select_option(alg)
         page.locator('#generate').click()
-        page.wait_for_function("document.getElementById('status').textContent.startsWith('PASS') || document.getElementById('status').textContent.startsWith('FAILED')",timeout=180000)
+        expect(page.locator('#status')).to_have_text(re.compile(r'^(PASS|FAILED)'),timeout=180000)
         assert page.locator('#status').inner_text().startswith('PASS')
         recovery=page.locator('#recovery').input_value()
         assert re.fullmatch('[a-f0-9]{64}',recovery) and recovery!=previous
