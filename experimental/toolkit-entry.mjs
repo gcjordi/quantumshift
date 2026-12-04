@@ -1,4 +1,4 @@
-import '../src/ui.mjs';
+import {clearAnalyzerSession} from './analyzer-entry.mjs';
 import {generateProtectedPair} from './generator.mjs';
 import {signFile,verifyFile} from './file-signature.mjs';
 import {generateFileIdentity,encryptFile,decryptFile} from './age-protection/file-encryption.mjs';
@@ -27,7 +27,7 @@ function render(){
 function clearPair(){pair?.priv?.fill?.(0);pair=null;keyState='';$('recovery').value='';$('recovery').type='password';}
 function clearOutput(){output?.data?.fill?.(0);output=null;fileState='';}
 function clearFiles(){clearOutput();for(const id of ['document','public-input','private-input','signature-input','code-input'])$(id).value='';}
-function clearAll(){epoch++;clearPair();clearFiles();$('clear').click();render();}
+function clearAll(){epoch++;clearPair();clearFiles();clearAnalyzerSession();render();}
 function download(name,data){const u=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 async function bytes(id,max){const f=$(id).files[0];if(!f||f.size>max)throw Error('SIZE');return new Uint8Array(await f.arrayBuffer());}
 const txt=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
@@ -78,4 +78,5 @@ $('execute').onclick=async()=>{
 };
 $('get-output').onclick=()=>{if(output&&!busy)download(output.name,output.data);};
 window.addEventListener('pagehide',clearAll);
+window.addEventListener('pageshow',event=>{if(event.persisted)clearAll();});
 render();
