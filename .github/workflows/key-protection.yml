@@ -1,0 +1,53 @@
+name: Private key protection evaluation
+on:
+  pull_request:
+    paths: ['experimental/age-protection/**', '.github/workflows/key-protection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qs-key-protection-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  age-interop:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify exact dependency graph
+        working-directory: experimental/age-protection
+        run: |
+          go version
+          echo '7ee263c4f39b1144331bf7984e5a6e6790e5fee4d632da07478e08feaca85574  package-lock.json' | sha256sum -c -
+          echo '17c0cd7a861f025cc2f5d90358ae45e5f843818fdb0d3cc7f5e4cd6dabafb602  go.mod' | sha256sum -c -
+          echo 'd4eae10eac0a1b210a6869a55f0670343f7c59c3c3e801dac0028cd2aa0ccec9  go.sum' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all
+          npm audit signatures
+          npm audit --audit-level=moderate
+          npm sbom --sbom-format cyclonedx > sbom.cdx.json
+          go list -mod=readonly -m all
+          go mod verify
+          sha256sum package-lock.json go.mod go.sum sbom.cdx.json
+      - name: Synthetic PKCS8 protection across JS and reference Go
+        working-directory: experimental/age-protection
+        run: node interop.mjs
+        env:
+          GOFLAGS: -mod=readonly
+      - name: Detached ML-DSA signatures and bounded key recovery
+        working-directory: experimental
+        run: |
+          echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test file-signature.test.mjs
+      - name: Hybrid file encryption against reference Go implementation
+        working-directory: experimental/age-protection
+        run: node --test file-encryption.test.mjs
+        env:
+          GOFLAGS: -mod=readonly

@@ -1,0 +1,52 @@
+name: PQC supply chain and ACVP samples
+on:
+  pull_request:
+    paths: ['experimental/**', '.github/workflows/pqc-assurance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qs-assurance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  assurance:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify committed lockfile and generate SBOM
+        working-directory: experimental
+        run: |
+          test -f package-lock.json
+          echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all
+          npm sbom --sbom-format cyclonedx > sbom.cdx.json
+          sha256sum package-lock.json sbom.cdx.json
+      - name: Registry signatures and vulnerability check
+        working-directory: experimental
+        run: |
+          npm audit signatures
+          npm audit --audit-level=moderate
+      - name: Reproduce experimental bundle
+        working-directory: experimental
+        run: |
+          npm run build
+          sha256sum dist/evaluation.html > /tmp/qs-bundle.sha256
+          npm run build
+          sha256sum -c /tmp/qs-bundle.sha256
+      - name: Retrieve pinned NIST ACVP sample projections
+        working-directory: experimental
+        run: |
+          mkdir -p vectors
+          base=https://raw.githubusercontent.com/usnistgov/ACVP-Server/d98cad66639bf9d0822129c4bcae7a169fcf9ca6/gen-val/json-files
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location "$base/ML-KEM-keyGen-FIPS203/internalProjection.json" -o vectors/kem-keygen.json
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location "$base/ML-DSA-keyGen-FIPS204/internalProjection.json" -o vectors/dsa-keygen.json
+          sha256sum vectors/*.json
+          node --test acvp.test.mjs

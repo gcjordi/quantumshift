@@ -1,0 +1,40 @@
+name: Portable PQC evaluation
+on:
+  pull_request:
+    paths: ['experimental/**', '.github/workflows/portable.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qs-portable-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  portable:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install exact locked dependencies
+        working-directory: experimental
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all
+          npm test
+          npm run build
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install playwright==1.65.3
+          .venv/bin/python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: .venv/bin/python experimental/browser.py
+        env:
+          QS_BROWSER: ${{ matrix.browser }}
