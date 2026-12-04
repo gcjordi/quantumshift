@@ -21,10 +21,10 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Experimental dependency resolution (lockfile pending)
+      - name: Install exact locked dependencies
         working-directory: experimental
         run: |
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm ls --all
           npm test
           npm run build
