@@ -1,0 +1,8 @@
+import {build} from 'esbuild';
+import {createHash} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
+const x=await build({entryPoints:['generator-entry.mjs'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false,legalComments:'inline'});
+const code=x.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const hash=createHash('sha256').update(code).digest('base64');
+const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'sha256-'+hash+'\'; connect-src \'none\'; base-uri \'none\'; form-action \'none\'; object-src \'none\'"><title>QuantumShift private generator evaluation</title><h1>Private alpha — PQC key generator</h1><p>Evaluation only. Never use keys for real systems or sensitive data. This prototype generates a random 256-bit recovery code; save it separately from the encrypted key. No recovery service. scrypt may require approximately 256 MiB of memory.</p><label>Algorithm <select id="algorithm"><option>ML-KEM-768</option><option>ML-DSA-65</option></select></label><button id="generate">Generate evaluation keys</button><p id="status" role="status"></p><label>Recovery code <input id="recovery" readonly autocomplete="off" spellcheck="false"></label><p><button id="pub" disabled>Download public key</button><button id="priv" disabled>Download encrypted private key</button><button id="clear">Clear session</button></p><script>'+code+'</script></html>';
+await mkdir('dist',{recursive:true});await writeFile('dist/generator.html',html);
