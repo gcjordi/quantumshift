@@ -11,7 +11,7 @@ concurrency:
 jobs:
   protected-keygen:
     runs-on: ubuntu-26.04
-    timeout-minutes: 18
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -35,10 +35,18 @@ jobs:
           sha256sum dist/generator.html > /tmp/qs-generator.sha256
           node build-generator.mjs
           sha256sum -c /tmp/qs-generator.sha256
+          node build-toolkit.mjs
+          sha256sum dist/toolkit.html > /tmp/qs-toolkit.sha256
+          node build-toolkit.mjs
+          sha256sum -c /tmp/qs-toolkit.sha256
       - run: |
           python3 -m venv .venv
           .venv/bin/pip install playwright==1.65.3
           .venv/bin/python -m playwright install --with-deps ${{ matrix.browser }}
       - run: .venv/bin/python experimental/generator-browser.py
+        env:
+          QS_BROWSER: ${{ matrix.browser }}
+      - name: End-to-end unified toolkit validation
+        run: .venv/bin/python experimental/toolkit-browser.py
         env:
           QS_BROWSER: ${{ matrix.browser }}
