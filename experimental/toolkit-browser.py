@@ -2,7 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
-import threading,os,tempfile,re
+import threading,os,tempfile,re,json
 root=Path(__file__).resolve().parent
 direct=os.environ.get('QS_DIRECT_FILE')=='1'
 if direct:
@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     def download(button,file):
         with page.expect_download() as dl:page.locator('#'+button).click()
         dl.value.save_as(path/file)
+    download('save','report.json')
+    report=json.loads((path/'report.json').read_text())
+    assert report['version']=='0.2.0-private-alpha' and report['assessment']=='structural-only'
     def pair(profile,prefix):
         page.locator('#keytype').select_option(profile);page.locator('#generate').click()
         expect(page.locator('#key-status')).to_have_text(re.compile(r'^Keys generated'),timeout=180000)
@@ -70,6 +73,9 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     assert page.locator('#recovery').input_value()=='' and page.locator('#get-public').is_disabled() and page.locator('#get-private').is_disabled()
     assert page.locator('#document').input_value()=='' and page.locator('#private-input').input_value()==''
     assert page.locator('#get-output').is_disabled()
+    assert page.locator('#input').input_value()=='' and page.locator('#file').input_value()==''
+    for id in ('out','planout','labout'):expect(page.locator('#'+id)).to_be_empty()
+    assert page.locator('#save').is_disabled()
     assert not errors,errors
     if direct:assert all(x==url for x in requests),requests
     else:assert all(x in (url,url.rsplit('/',1)[0]+'/favicon.ico') for x in requests),requests
