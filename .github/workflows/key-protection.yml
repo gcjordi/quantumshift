@@ -37,3 +37,9 @@ jobs:
         run: node interop.mjs
         env:
           GOFLAGS: -mod=readonly
+      - name: Detached ML-DSA signatures and bounded key recovery
+        working-directory: experimental
+        run: |
+          echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test file-signature.test.mjs
