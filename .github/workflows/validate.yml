@@ -1,0 +1,46 @@
+name: QuantumShift validation
+on:
+  push:
+    branches: ['main', 'bootstrap/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: |
+          git rev-parse --show-object-format
+          test "$(git rev-parse --show-object-format)" = sha256
+          node --version
+          openssl version
+          sha256sum -c SHA256SUMS
+          python3 build.py
+          sha256sum -c SHA256SUMS
+          node --test tests/core.test.mjs tests/native.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install playwright==1.51.0
+          .venv/bin/python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: .venv/bin/python tests/browser.py
+        env:
+          QS_BROWSER: ${{ matrix.browser }}
