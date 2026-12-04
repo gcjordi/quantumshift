@@ -50,3 +50,60 @@ jobs:
         run: .venv/bin/python experimental/toolkit-browser.py
         env:
           QS_BROWSER: ${{ matrix.browser }}
+  private-alpha-package:
+    needs: protected-keygen
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Build private evaluation package
+        working-directory: experimental
+        run: |
+          echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
+          echo '7ee263c4f39b1144331bf7984e5a6e6790e5fee4d632da07478e08feaca85574  age-protection/package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          (cd age-protection && npm ci --ignore-scripts --no-audit --no-fund)
+          node build-toolkit.mjs
+          mkdir -p private-alpha/licenses
+          cp dist/toolkit.html private-alpha/
+          cp ../docs/PRIVATE-ALPHA-GUIDE.md private-alpha/README.md
+          cp ../LICENSE private-alpha/LICENSE
+          cp package-lock.json private-alpha/pqc-package-lock.json
+          cp age-protection/package-lock.json private-alpha/age-package-lock.json
+          npm sbom --sbom-format cyclonedx > private-alpha/pqc-sbom.cdx.json
+          (cd age-protection && npm sbom --sbom-format cyclonedx) > private-alpha/age-sbom.cdx.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, shutil
+          for label, root in [('pqc', Path('.')), ('age', Path('age-protection'))]:
+              lock = json.loads((root / 'package-lock.json').read_text())
+              for package, meta in sorted(lock['packages'].items()):
+                  if not package or not (root / package).is_dir():
+                      continue
+                  src = root / package
+                  dst = Path('private-alpha/licenses') / label / package
+                  dst.mkdir(parents=True, exist_ok=True)
+                  candidates = [p for p in src.iterdir() if p.is_file() and p.name.lower().startswith(('license','licence','copying','notice','copyright'))]
+                  if not candidates:
+                      raise SystemExit('Missing dependency license: ' + package)
+                  for p in candidates:
+                      shutil.copyfile(p, dst / p.name)
+          PY
+          printf 'QuantumShift 0.2.0-private-alpha\nBuild commit: %s\nWorkflow run: %s\n' "$(git rev-parse HEAD)" "$GITHUB_RUN_ID" > private-alpha/BUILD.txt
+          node build-toolkit.mjs
+          cmp dist/toolkit.html private-alpha/toolkit.html
+          (cd private-alpha && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS)
+          sha256sum private-alpha/toolkit.html
+      - name: Upload private evaluation only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quantumshift-0.2.0-private-alpha
+          path: experimental/private-alpha/
+          if-no-files-found: error
+          retention-days: 7
