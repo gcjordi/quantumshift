@@ -50,6 +50,11 @@ jobs:
         run: .venv/bin/python experimental/toolkit-browser.py
         env:
           QS_BROWSER: ${{ matrix.browser }}
+      - name: Direct file opening and offline operation
+        run: .venv/bin/python experimental/toolkit-browser.py
+        env:
+          QS_BROWSER: ${{ matrix.browser }}
+          QS_DIRECT_FILE: '1'
   private-alpha-package:
     needs: protected-keygen
     runs-on: ubuntu-26.04
@@ -85,6 +90,13 @@ jobs:
               lock = json.loads((root / 'package-lock.json').read_text())
               for package, meta in sorted(lock['packages'].items()):
                   if not package or not (root / package).is_dir():
+                      continue
+                  # Build-only platform binaries are not distributed. Keep them in the lockfile/SBOM.
+                  if meta.get('dev') and package.startswith('node_modules/@esbuild/'):
+                      parent = root / 'node_modules/esbuild'
+                      if meta.get('version') != lock['packages']['node_modules/esbuild']['version'] or not (parent / 'LICENSE.md').is_file():
+                          raise SystemExit('Cannot establish build-only esbuild license: ' + package)
+                      print('Build-only binary excluded from runtime distribution:', package)
                       continue
                   src = root / package
                   dst = Path('private-alpha/licenses') / label / package
