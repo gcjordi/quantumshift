@@ -1,20 +1,49 @@
-# QuantumShift v0.1.0-alpha
+# QuantumShift
 
-CyberAssistant initiative · 2026-12-04 · Apache-2.0
+**Open Post-Quantum Cryptography & Migration Toolkit** · CyberAssistant · Apache-2.0
 
-**Experimental, not for production or sensitive material.** Open `index.html` in a modern browser, or serve it over HTTPS. No installation, external scripts, backend, accounts or telemetry are required by the app. A browser or hosting environment may independently collect metadata. Verify the SHA-256 digest via an independently trusted channel before opening. The application is not independently audited.
+Free and open-source project, with no paid tier planned. Local-first browser-based cryptography and crypto-agility education. GitHub is the authoritative source of code, versions, issues and build evidence. Hugging Face Static Spaces is the planned primary public distribution channel; the existing private STAGING Space is for acceptance testing. No IONOS deployment is required. An optional Apache deployment configuration is retained.
 
-## What works
-- Structural identification of one PEM SPKI public key, PKCS#1 RSA public key or X.509 certificate at a time. Recognition of RSA, RSA-PSS, named EC, X25519/X448, Ed25519/Ed448, ML-KEM and ML-DSA OIDs. Unknown OIDs remain unknown. No cryptographic or certificate validation; malformed material may still pass limited structural checks.
-- Local JSON report containing metadata, not the original key.
-- Migration checklist tailored to encryption/key exchange, signature, SSH or TLS. No actual conversion or changes to remote systems.
-- Experimental native WebCrypto trial for ML-KEM-768 and ML-DSA-65; temporary keys are not persisted or exported, and unsupported operations fail closed. Native PQC execution has not yet been validated in a compatible browser. No classical fallback.
-- Catalan, Spanish and English UI (technical profile names in English).
+**ALPHA / EXPERIMENTAL — use only synthetic test keys and documents.** Not independently audited, not a FIPS validation, not a qualified electronic signature, not a system security certification. Do not use for production keys or sensitive information. Public release remains subject to release gates; private evaluation builds are not public releases.
 
-Try `examples/rsa-public.pem`, a generated public-only test fixture. Never paste a private key. The analyzer rejects PEM private key markers, but it is not a DLP system.
+## What the unified alpha supports
 
-## Rebuild and test
-`python3 build.py` produces the single-file `index.html` with hashes in a restrictive meta CSP. No third-party dependencies. `node --test tests/core.test.mjs` requires Node 22+ and OpenSSL 3.5+ (PQC fixture support). `python tests/browser.py` requires Python Playwright and `/usr/bin/chromium`; browser test is currently blocked by sandbox navigation policy. See tests/results.txt and tests/browser-results.txt for actual results. The browser test is not a NIST conformance suite.
+- Structural identification of public PEM SPKI keys, PKCS#1 RSA public keys and X.509 certificates: RSA, RSA-PSS, named EC, X25519/X448, Ed25519/Ed448, ML-KEM and ML-DSA identifiers; metadata-only JSON report. No mathematical validity or certificate trust validation.
+- Migration planning for key establishment, signatures, SSH and TLS. No automatic conversion of classical keys, no remote infrastructure changes.
+- Native WebCrypto laboratory: temporary non-exportable ML-KEM-768 and ML-DSA-65 keys where supported; no silent classical fallback.
+- Portable ML-KEM-768 and ML-DSA-65 key generation with SPKI public key and seed-only PKCS#8 private key encrypted using age scrypt. Independent random 64-character recovery code; no recovery service.
+- Detached ML-DSA-65 signatures and verification. A valid signature does not establish identity.
+- Hybrid age ML-KEM-768 + X25519 file encryption/decryption using a separate hybrid recipient and protected identity. Maximum original file size 8 MiB.
+- Catalan, Spanish and English interface; self-contained HTML; no application backend, external runtime scripts, telemetry, account or installation needed. Hosting and browser environments can independently collect metadata.
 
-## Publication gates
-Do not promote alpha as a public migration service. Verify actual browser behavior, including local/offline mode and CSP; add negative/fuzz tests, ACVP vectors and cross-implementation tests; select an audited engine for broad browser support, define interoperable protected private-key export, and independently review cryptographic design and supply chain. See docs/ARCHITECTURE.md. Development is private. No public deployment, DNS or domain changes have been performed.
+## Build the unified application
+
+Use Node 24.22.3 and the committed dependency locks. From the repository root:
+
+```sh
+cd experimental
+npm ci --ignore-scripts --no-audit --no-fund
+(cd age-protection && npm ci --ignore-scripts --no-audit --no-fund)
+node build-toolkit.mjs
+node --test hosting-headers.test.mjs
+```
+
+Open `experimental/dist/toolkit.html` in a modern browser. Verify its digest against a trusted independent source first. Generated hosting header configuration is optional. The root `index.html` and `build.py` are the original 0.1.0 structural analyzer baseline, **not** the unified toolkit.
+
+## Evidence and limits
+
+Validated hardened private baseline: source commit `59148b5b5667fb9ed16e1e5fce4afd40f84990686b02caa2cd3cd996528946de`, merged in PR #2. All five workflows passed, including 50 NIST ACVP key-generation sample cases (not full conformance), Node interoperability, Go age interoperability, and actual protected key generation/sign/verify/encrypt/decrypt in Chromium, Firefox and WebKit, both HTTP loopback and direct file offline. The owner confirmed a first physical-device trial; broader resource and platform testing remains open.
+
+Independent security/cryptographic review, release authentication, history and license review, and hosted acceptance remain mandatory release considerations. Browser origin compromise, malicious extensions or OS, memory remnants, unauthenticated public keys, and scrypt resource requirements are material risks. Never paste private keys into the analyzer. No guarantee of JavaScript memory erasure. See the [security policy](SECURITY.md), [distribution policy](docs/DISTRIBUTION.md) and [private alpha guide](docs/PRIVATE-ALPHA-GUIDE.md).
+
+## Languages
+
+**CA:** Eina gratuïta i de codi obert per explorar la criptografia postquàntica i planificar migracions. Alfa experimental, només per a dades de prova. No és una auditoria ni una certificació.
+
+**ES:** Herramienta gratuita y de código abierto para explorar la criptografía poscuántica y planificar migraciones. Alfa experimental, solo para datos de prueba. No es una auditoría ni una certificación.
+
+**EN:** Free and open-source toolkit for exploring post-quantum cryptography and migration planning. Experimental alpha, synthetic test data only.
+
+## License
+
+Apache-2.0 for QuantumShift's own code. Bundled third-party components retain their respective licenses. Build artifacts must include the complete applicable third-party license notices, lockfiles, SBOMs and integrity manifest.
