@@ -1,0 +1,44 @@
+name: Protected browser key generator
+on:
+  pull_request:
+    paths: ['experimental/**', '.github/workflows/browser-keygen.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qs-keygen-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  protected-keygen:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify and install locked dependencies
+        working-directory: experimental
+        run: |
+          echo '09bf2126ca909fa866d87c2695012a7fdba21369e52499543714f269e122fdfe  package-lock.json' | sha256sum -c -
+          echo '7ee263c4f39b1144331bf7984e5a6e6790e5fee4d632da07478e08feaca85574  age-protection/package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          (cd age-protection && npm ci --ignore-scripts --no-audit --no-fund)
+          node build-generator.mjs
+          sha256sum dist/generator.html > /tmp/qs-generator.sha256
+          node build-generator.mjs
+          sha256sum -c /tmp/qs-generator.sha256
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install playwright==1.65.3
+          .venv/bin/python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: .venv/bin/python experimental/generator-browser.py
+        env:
+          QS_BROWSER: ${{ matrix.browser }}
