@@ -4,9 +4,13 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 import threading,os,tempfile,re
 root=Path(__file__).resolve().parent
-server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root/'dist')))
-threading.Thread(target=server.serve_forever,daemon=True).start()
-url=f'http://127.0.0.1:{server.server_port}/toolkit.html'
+direct=os.environ.get('QS_DIRECT_FILE')=='1'
+if direct:
+    url=(root/'dist'/'toolkit.html').as_uri()
+else:
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root/'dist')))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{server.server_port}/toolkit.html'
 with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     path=Path(d);document=path/'test.bin';document.write_bytes(bytes(range(256))*257)
     altered=path/'altered.bin';altered.write_bytes(document.read_bytes()+b'x')
@@ -14,6 +18,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     ctx=browser.new_context(accept_downloads=True);page=ctx.new_page()
     requests=[];errors=[]
     page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)))
+    if direct:ctx.set_offline(True)
     page.goto(url);ctx.set_offline(True)
     page.locator('#language').select_option('en')
     page.locator('#input').fill((root.parent/'examples/rsa-public.pem').read_text())
@@ -66,6 +71,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     assert page.locator('#document').input_value()=='' and page.locator('#private-input').input_value()==''
     assert page.locator('#get-output').is_disabled()
     assert not errors,errors
-    assert all(x in (url,url.rsplit('/',1)[0]+'/favicon.ico') for x in requests),requests
-    print(name,browser.version,'unified toolkit offline: analyzer, plan, protected generation, sign/verify, encrypt/decrypt, tampering, wrong code, translations and clear PASS')
+    if direct:assert all(x==url for x in requests),requests
+    else:assert all(x in (url,url.rsplit('/',1)[0]+'/favicon.ico') for x in requests),requests
+    print(name,browser.version,'direct file' if direct else 'loopback','unified toolkit offline: analyzer, plan, protected generation, sign/verify, encrypt/decrypt, tampering, wrong code, translations and clear PASS')
     browser.close()
