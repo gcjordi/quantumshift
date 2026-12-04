@@ -2,9 +2,11 @@
 
 **Open Post-Quantum Cryptography & Migration Toolkit** · CyberAssistant · Apache-2.0
 
-Free and open-source project, with no paid tier planned. Local-first browser-based cryptography and crypto-agility education. GitHub is the authoritative source of code, versions, issues and build evidence. Hugging Face Static Spaces is the planned primary public distribution channel; the existing private STAGING Space is for acceptance testing. No IONOS deployment is required. An optional Apache deployment configuration is retained.
+Free and open-source project, with no paid tier planned. Local-first browser-based cryptography and crypto-agility education. GitHub is the authoritative source of code, versions, issues and build evidence. Hugging Face Static Spaces is the primary public distribution channel; the private STAGING Space is for acceptance testing. No IONOS deployment is required. An optional Apache deployment configuration is retained.
 
-**ALPHA / EXPERIMENTAL — use only synthetic test keys and documents.** Not independently audited, not a FIPS validation, not a qualified electronic signature, not a system security certification. Do not use for production keys or sensitive information. Public release remains subject to release gates; private evaluation builds are not public releases.
+**[Try QuantumShift v0.2.0-alpha in your browser](https://huggingface.co/spaces/gcjordi/QuantumShift)** · [Build provenance](https://github.com/gcjordi/quantumshift/attestations/76438845)
+
+**ALPHA / EXPERIMENTAL — use only synthetic test keys and documents.** Not independently audited, not a FIPS validation, not a qualified electronic signature, not a system security certification. Do not use for production keys or sensitive information. The public experimental launch is recorded in [issue #3](https://github.com/gcjordi/quantumshift/issues/3); private evaluation builds are not public releases.
 
 ## What the unified alpha supports
 
@@ -34,7 +36,7 @@ Open `experimental/dist/toolkit.html` in a modern browser. Verify its digest aga
 
 Validated hardened private baseline: source commit `59148b5b5667fb9ed16e1e5fce4afd40f84990686b02caa2cd3cd996528946de`, merged in PR #2. All five workflows passed, including 50 NIST ACVP key-generation sample cases (not full conformance), Node interoperability, Go age interoperability, and actual protected key generation/sign/verify/encrypt/decrypt in Chromium, Firefox and WebKit, both HTTP loopback and direct file offline. The owner confirmed a first physical-device trial; broader resource and platform testing remains open.
 
-Independent security/cryptographic review, release authentication, history and license review, and hosted acceptance remain mandatory release considerations. Browser origin compromise, malicious extensions or OS, memory remnants, unauthenticated public keys, and scrypt resource requirements are material risks. Never paste private keys into the analyzer. No guarantee of JavaScript memory erasure. See the [security policy](SECURITY.md), [distribution policy](docs/DISTRIBUTION.md) and [private alpha guide](docs/PRIVATE-ALPHA-GUIDE.md).
+The public alpha build has a GitHub attestation. This verifies build provenance, not cryptographic security or the bytes delivered by the hosted demo. Independent security and cryptographic review, broader mobile testing, and remaining hosted checks are tracked in [issue #6](https://github.com/gcjordi/quantumshift/issues/6). Browser origin compromise, malicious extensions or OS, memory remnants, unauthenticated public keys, and scrypt resource requirements are material risks. Never paste private keys into the analyzer. No guarantee of JavaScript memory erasure. See the [security policy](SECURITY.md), [distribution policy](docs/DISTRIBUTION.md) and [private alpha guide](docs/PRIVATE-ALPHA-GUIDE.md).
 
 ## Languages
 
