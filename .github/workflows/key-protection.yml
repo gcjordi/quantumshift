@@ -17,31 +17,23 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Experimental dependency resolution (lockfiles pending)
+      - name: Verify exact dependency graph
         working-directory: experimental/age-protection
         run: |
           go version
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            echo QS_AGE_LOCK_BEGIN
-            base64 -w 0 package-lock.json
-            echo
-            echo QS_AGE_LOCK_END
-          fi
+          echo '7ee263c4f39b1144331bf7984e5a6e6790e5fee4d632da07478e08feaca85574  package-lock.json' | sha256sum -c -
+          echo '17c0cd7a861f025cc2f5d90358ae45e5f843818fdb0d3cc7f5e4cd6dabafb602  go.mod' | sha256sum -c -
+          echo 'd4eae10eac0a1b210a6869a55f0670343f7c59c3c3e801dac0028cd2aa0ccec9  go.sum' | sha256sum -c -
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls --all
           npm audit signatures
           npm audit --audit-level=moderate
           npm sbom --sbom-format cyclonedx > sbom.cdx.json
-          go mod tidy
+          go list -mod=readonly -m all
           go mod verify
           sha256sum package-lock.json go.mod go.sum sbom.cdx.json
-          for f in go.mod go.sum; do
-            echo "QS_BEGIN_$f"
-            base64 -w 0 "$f"
-            echo
-            echo "QS_END_$f"
-          done
       - name: Synthetic PKCS8 protection across JS and reference Go
         working-directory: experimental/age-protection
         run: node interop.mjs
+        env:
+          GOFLAGS: -mod=readonly
