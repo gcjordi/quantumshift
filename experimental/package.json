@@ -1,0 +1,16 @@
+{
+  "name": "quantumshift-portable-evaluation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test interop.test.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.7.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
