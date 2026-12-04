@@ -1,0 +1,47 @@
+name: Private key protection evaluation
+on:
+  pull_request:
+    paths: ['experimental/age-protection/**', '.github/workflows/key-protection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  age-interop:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Experimental dependency resolution (lockfiles pending)
+        working-directory: experimental/age-protection
+        run: |
+          go version
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            echo QS_AGE_LOCK_BEGIN
+            base64 -w 0 package-lock.json
+            echo
+            echo QS_AGE_LOCK_END
+          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all
+          npm audit signatures
+          npm audit --audit-level=moderate
+          npm sbom --sbom-format cyclonedx > sbom.cdx.json
+          go mod tidy
+          go mod verify
+          sha256sum package-lock.json go.mod go.sum sbom.cdx.json
+          for f in go.mod go.sum; do
+            echo "QS_BEGIN_$f"
+            base64 -w 0 "$f"
+            echo
+            echo "QS_END_$f"
+          done
+      - name: Synthetic PKCS8 protection across JS and reference Go
+        working-directory: experimental/age-protection
+        run: node interop.mjs
