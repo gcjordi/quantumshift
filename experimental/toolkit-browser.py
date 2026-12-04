@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
         dl.value.save_as(path/file)
     download('save','report.json')
     report=json.loads((path/'report.json').read_text())
-    assert report['version']=='0.2.0-private-alpha' and report['assessment']=='structural-only'
+    assert report['version']=='0.2.0-alpha' and report['assessment']=='structural-only'
     def pair(profile,prefix):
         page.locator('#keytype').select_option(profile);page.locator('#generate').click()
         expect(page.locator('#key-status')).to_have_text(re.compile(r'^Keys generated'),timeout=180000)
