@@ -8,7 +8,12 @@ direct=os.environ.get('QS_DIRECT_FILE')=='1'
 if direct:
     url=(root/'dist'/'toolkit.html').as_uri()
 else:
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root/'dist')))
+    expected_headers=dict(line.split(': ',1) for line in (root/'dist'/'hosting-headers.txt').read_text().splitlines())
+    class StagingHandler(SimpleHTTPRequestHandler):
+        def end_headers(self):
+            for k,v in expected_headers.items():self.send_header(k,v)
+            super().end_headers()
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(StagingHandler,directory=str(root/'dist')))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     url=f'http://127.0.0.1:{server.server_port}/toolkit.html'
 with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
@@ -19,7 +24,13 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     requests=[];errors=[]
     page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)))
     if direct:ctx.set_offline(True)
-    page.goto(url);ctx.set_offline(True)
+    response=page.goto(url)
+    if not direct:
+        assert response is not None and response.status==200
+        actual=response.all_headers()
+        for k,v in expected_headers.items():assert actual.get(k.lower())==v,k
+        print('Staging HTTP security header profile received intact: PASS')
+    ctx.set_offline(True)
     page.locator('#language').select_option('en')
     page.locator('#input').fill((root.parent/'examples/rsa-public.pem').read_text())
     page.locator('#analyze').click();expect(page.locator('#out')).to_contain_text('RSA')
