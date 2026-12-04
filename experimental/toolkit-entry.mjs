@@ -12,7 +12,7 @@ const labels='keys keyhint profile generate recovery reveal public private files
 const t=k=>words[$('language').value][labels.indexOf(k)];
 let pair=null,output=null,busy=false,keyState='',fileState='',epoch=0;
 function render(){
-  document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));
+  document.querySelectorAll('[data-t]').forEach(x=>{const label=t(x.dataset.t);if(x.textContent!==label)x.textContent=label;});
   $('key-status').textContent=keyState?t(keyState):'';
   $('file-status').textContent=fileState?t(fileState):'';
   $('get-public').disabled=busy||!pair;
@@ -24,7 +24,7 @@ function render(){
   $('private-group').hidden=!['sign','decrypt'].includes(op);
   $('signature-group').hidden=op!=='verify';
 }
-function clearPair(){pair=null;keyState='';$('recovery').value='';$('recovery').type='password';}
+function clearPair(){pair?.priv?.fill?.(0);pair=null;keyState='';$('recovery').value='';$('recovery').type='password';}
 function clearOutput(){output?.data?.fill?.(0);output=null;fileState='';}
 function clearFiles(){clearOutput();for(const id of ['document','public-input','private-input','signature-input','code-input'])$(id).value='';}
 function clearAll(){epoch++;clearPair();clearFiles();$('clear').click();render();}
@@ -34,7 +34,9 @@ const txt=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
 $('language').addEventListener('change',render);
 $('keytype').onchange=()=>{clearPair();render();};
 $('operation').onchange=()=>{clearFiles();render();};
-for(const id of ['document','public-input','private-input','signature-input','code-input'])$(id).onchange=()=>{clearOutput();render();};
+for(const id of ['document','public-input','private-input','signature-input'])$(id).onchange=()=>{if(!busy){clearOutput();render();}};
+// Invalidate on editing, not on password-field blur during the Execute click.
+$('code-input').oninput=()=>{if(!busy){clearOutput();render();}};
 $('reveal').onclick=()=>{$('recovery').type=$('recovery').type==='password'?'text':'password';};
 $('clear-all').onclick=clearAll;
 $('generate').onclick=async()=>{
@@ -42,7 +44,7 @@ $('generate').onclick=async()=>{
  try{const type=$('keytype').value;
    await new Promise(r=>setTimeout(r,25));
    const p=type==='hybrid'?await generateFileIdentity():await generateProtectedPair(type);
-   if(e!==epoch)return;
+   if(e!==epoch){(p.protectedIdentity??p.protectedKey)?.fill?.(0);return;}
    pair=type==='hybrid'?{pub:p.recipient+'\n',priv:p.protectedIdentity,name:'age-hybrid',hybrid:true,code:p.recoveryCode}:{pub:p.publicPem,priv:p.protectedKey,name:p.algorithm.toLowerCase(),hybrid:false,code:p.recoveryCode};
    $('recovery').value=pair.code;keyState='generated';
  }catch{if(e===epoch){clearPair();keyState='failed';}}
@@ -51,16 +53,16 @@ $('generate').onclick=async()=>{
 $('get-public').onclick=()=>{if(pair&&!busy)download(pair.name+(pair.hybrid?'-recipient.txt':'-public.pem'),pair.pub);};
 $('get-private').onclick=()=>{if(pair&&!busy)download(pair.name+(pair.hybrid?'-identity.age':'-private.pkcs8.age'),pair.priv);};
 $('execute').onclick=async()=>{
- if(busy)return;clearOutput();busy=true;fileState='working';const e=++epoch;render();
+ if(busy)return;clearOutput();busy=true;fileState='working';const e=++epoch;
+ const op=$('operation').value,code=$('code-input').value;
+ $('code-input').value='';render();
  const scratch=[];
  try{
-   const op=$('operation').value;
    const data=await bytes('document',8*1024*1024+(op==='decrypt'?8192:0));scratch.push(data);
    const name=$('document').files[0].name;
    let result=null,state='success';
    if(op==='sign'||op==='decrypt'){
      const key=await bytes('private-input',16384);scratch.push(key);
-     const code=$('code-input').value;$('code-input').value='';
      result={data:op==='sign'?await signFile(data,key,code):await decryptFile(data,key,code),name:op==='sign'?name+'.mldsa65.sig':name+'.decrypted'};
    }else if(op==='verify'){
      const pub=txt(await bytes('public-input',4096));
