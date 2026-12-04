@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
         if pub:page.locator('#public-input').set_input_files(pub)
         if priv:page.locator('#private-input').set_input_files(priv)
         if code:page.locator('#code-input').fill(code)
+        # Execute directly after editing the code; the blur/click race must not lose the action.
         if sig:page.locator('#signature-input').set_input_files(sig)
         page.locator('#execute').click()
         expect(page.locator('#file-status')).to_have_text(expected,timeout=180000)
@@ -48,8 +49,16 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as p:
     download('get-output','cipher.age')
     operation('decrypt',path/'cipher.age',priv=path/'hybrid.age',code=hybridcode)
     download('get-output','recovered.bin');assert (path/'recovered.bin').read_bytes()==document.read_bytes()
+    tampered=bytearray((path/'cipher.age').read_bytes());tampered[-1]^=1
+    (path/'tampered.age').write_bytes(tampered)
+    operation('decrypt',path/'tampered.age',priv=path/'hybrid.age',code=hybridcode,expected='Operation failed. Check input, profile, code and device resources.')
+    assert page.locator('#get-output').is_disabled()
     operation('decrypt',path/'cipher.age',priv=path/'hybrid.age',code='0'*64,expected='Operation failed. Check input, profile, code and device resources.')
     assert page.locator('#get-output').is_disabled()
+    operation('sign',document,priv=path/'sign.age',code=signcode)
+    expect(page.locator('#get-output')).to_be_enabled()
+    page.locator('#document').set_input_files(altered)
+    expect(page.locator('#get-output')).to_be_disabled()
     for lang,label in [('ca','Generació de claus protegides'),('es','Generación de claves protegidas')]:
         page.locator('#language').select_option(lang);expect(page.locator('[data-t="keys"]')).to_have_text(label)
     page.locator('#clear-all').click()
