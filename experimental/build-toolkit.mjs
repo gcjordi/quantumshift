@@ -8,7 +8,7 @@ const style=await readFile('../src/style.css','utf8')+'\n[hidden]{display:none!i
 const extra=await readFile('toolkit-template.html','utf8');
 const csp="default-src 'none'; script-src 'sha256-"+hash(code)+"'; style-src 'sha256-"+hash(style)+"'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 let html=await readFile('../src/template.html','utf8');
-html=html.replace('<footer>',extra+'<footer>').replace('QuantumShift 0.1.0-alpha','QuantumShift 0.2.0-private-alpha').replace('type="module"','').replace('__CSP__',()=>csp).replace('__STYLE__',()=>style).replace('__SCRIPT__',()=>code);
+html=html.replace('<footer>',extra+'<footer>').replace('QuantumShift 0.1.0-alpha','QuantumShift 0.2.0-private-alpha').replace('<script type="module">','<script>').replace('__CSP__',()=>csp).replace('__STYLE__',()=>style).replace('__SCRIPT__',()=>code);
 await mkdir('dist',{recursive:true});await writeFile('dist/toolkit.html',html);
 
 // Hosting example only; do not deploy to an origin until HTTPS, access control and headers are verified.
