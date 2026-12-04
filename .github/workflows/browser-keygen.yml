@@ -39,6 +39,7 @@ jobs:
           sha256sum dist/toolkit.html > /tmp/qs-toolkit.sha256
           node build-toolkit.mjs
           sha256sum -c /tmp/qs-toolkit.sha256
+          node --test hosting-headers.test.mjs
       - run: |
           python3 -m venv .venv
           .venv/bin/pip install playwright==1.65.3
@@ -76,7 +77,8 @@ jobs:
           (cd age-protection && npm ci --ignore-scripts --no-audit --no-fund)
           node build-toolkit.mjs
           mkdir -p private-alpha/licenses
-          cp dist/toolkit.html private-alpha/
+          cp dist/toolkit.html dist/hosting-headers.txt dist/ionos.htaccess private-alpha/
+          cp ../docs/PRIVATE-STAGING-SECURITY.md private-alpha/
           cp ../docs/PRIVATE-ALPHA-GUIDE.md private-alpha/README.md
           cp ../LICENSE private-alpha/LICENSE
           cp package-lock.json private-alpha/pqc-package-lock.json
@@ -110,6 +112,9 @@ jobs:
           printf 'QuantumShift 0.2.0-private-alpha\nBuild commit: %s\nWorkflow run: %s\n' "$(git rev-parse HEAD)" "$GITHUB_RUN_ID" > private-alpha/BUILD.txt
           node build-toolkit.mjs
           cmp dist/toolkit.html private-alpha/toolkit.html
+          cmp dist/hosting-headers.txt private-alpha/hosting-headers.txt
+          cmp dist/ionos.htaccess private-alpha/ionos.htaccess
+          node --test hosting-headers.test.mjs
           (cd private-alpha && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS)
           sha256sum private-alpha/toolkit.html
       - name: Upload private evaluation only
