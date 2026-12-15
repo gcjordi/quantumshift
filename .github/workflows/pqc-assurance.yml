@@ -1,5 +1,7 @@
 name: PQC supply chain and ACVP samples
 on:
+  schedule:
+    - cron: '47 6 * * 3'
   pull_request:
     paths: ['experimental/**', '.github/workflows/pqc-assurance.yml']
   workflow_dispatch:
